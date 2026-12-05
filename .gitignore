@@ -1,6 +1,21 @@
-__pycache__/
-.pytest_cache/
-data/runs/
-data/vendors/*/
+# Secrets & local runtime config
 .env
+data/runtime_config.json
+
+# Generated SQLite databases & uploaded packets (auto-created on startup)
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/uploads/
+evals/ground_truth/
+
+# Python / IDE / Build
+__pycache__/
+*.py[cod]
+.pytest_cache/
 .venv/
+venv/
+*.egg-info/
+dist/
+build/
+.DS_Store

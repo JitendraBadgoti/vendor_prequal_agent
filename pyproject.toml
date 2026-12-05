@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kaya-vendor-prequal"
+version = "1.0.0"
+description = "Vendor Pre-Qualification Specialist MCP Server (6-stage grounded pipeline)"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic>=2.7",
+    "pdfplumber>=0.11",
+    "reportlab>=4.0",
+    "flask>=3.0",
+    "mcp>=1.9",
+    "python-dotenv>=1.0",
+    "requests>=2.31",
+    "ddgs>=6.0",
+    "openai>=1.40",
+]
+
+[project.optional-dependencies]
+full = [
+    "fastmcp>=2.0",
+    "pymupdf>=1.24",
+    "rapidfuzz>=3.9",
+    "pytesseract>=0.3.10",
+    "pillow>=10.0",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+kaya-prequal = "run:main"
+
+[tool.setuptools]
+py-modules = ["run", "schemas", "server", "webui"]

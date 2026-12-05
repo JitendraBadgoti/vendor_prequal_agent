@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KAYA // PREQUAL AGENT — Procurement Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Project Rail -->
+    <aside class="project-rail">
+      <div class="rail-header">
+        <div class="mode-toggle" title="Switch runtime mode">
+          <button id="modeCloudBtn" class="mode-btn active" onclick="switchRuntimeMode('cloud')">CLOUD</button>
+          <button id="modeLocalBtn" class="mode-btn" onclick="switchRuntimeMode('local')">LOCAL // AIR-GAP</button>
+        </div>
+        <div id="runtimeStatusBadge" class="runtime-status-card"></div>
+        <div id="globalRunBanner" class="global-run-banner" style="display:none;"></div>
+      </div>
+      <div class="rail-cta">
+        <button class="btn btn-primary btn-full" onclick="openProjectModal()">+ NEW PROJECT</button>
+      </div>
+      <div id="projectList" class="project-list"></div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace-main">
+      <!-- Global Local Disconnected Banner -->
+      <div id="localDisconnectedBanner" class="disconnected-banner" style="display:none;">
+        <div class="mono" style="font-size:12px;">
+          <b>NO LOCAL MODEL CONNECTED</b> — Start Ollama (localhost:11434) or LM Studio (localhost:1234) to run air-gapped audits, or switch to Cloud mode.
+        </div>
+        <div style="display:flex;gap:8px;flex-shrink:0;">
+          <button class="btn btn-primary" onclick="openLocalModal()">CONNECT MODEL</button>
+          <button class="btn" onclick="switchRuntimeMode('cloud')">SWITCH TO CLOUD</button>
+        </div>
+      </div>
+
+      <!-- Project Workspace View -->
+      <section id="workspaceView">
+        <div id="projectHeader" class="project-header"></div>
+        <div id="kpiStrip" class="kpi-strip"></div>
+
+        <div class="filter-bar">
+          <div class="filter-group" id="filterButtons">
+            <button class="filter-btn active" data-filter="ALL" onclick="setFilter('ALL')">ALL</button>
+            <button class="filter-btn" data-filter="PASS" onclick="setFilter('PASS')">PASS</button>
+            <button class="filter-btn" data-filter="FLAG" onclick="setFilter('FLAG')">FLAGGED</button>
+            <button class="filter-btn" data-filter="HOLD_FOR_HUMAN" onclick="setFilter('HOLD_FOR_HUMAN')">NEEDS REVIEW</button>
+            <button class="filter-btn" data-filter="FAIL" onclick="setFilter('FAIL')">FAILED</button>
+          </div>
+          <div class="search-sort">
+            <input type="text" id="vendorSearch" placeholder="Search vendor..." oninput="renderVendorGrid()">
+            <select id="vendorSort" onchange="renderVendorGrid()">
+              <option value="priority">Sort: Verdict Priority</option>
+              <option value="score">Sort: Score (High-Low)</option>
+              <option value="bid">Sort: Raw Bid (Low-High)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="vendorGrid" class="vendor-grid"></div>
+      </section>
+
+      <!-- Vendor Detail View -->
+      <section id="detailView" style="display:none;"></section>
+    </main>
+  </div>
+
+  <!-- Add Project Modal -->
+  <div id="projectModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="card-top" style="margin-bottom:14px;">
+        <h2 style="margin:0;">CREATE NEW PROJECT</h2>
+        <button class="btn" onclick="closeProjectModal()">CLOSE</button>
+      </div>
+      <form id="projectForm" onsubmit="submitNewProject(event)">
+        <div class="form-grid">
+          <div class="form-field full"><label>Project Name</label><input type="text" id="pName" required placeholder="e.g. Project Beta — 13.8kV Medium Voltage"></div>
+          <div class="form-field"><label>Location</label><input type="text" id="pLocation" value="Phoenix, AZ"></div>
+          <div class="form-field"><label>Package Value ($)</label><input type="number" id="pValue" value="4500000" step="10000" required></div>
+          <div class="form-field"><label>Mobilization Date</label><input type="date" id="pMobDate" value="2027-04-01" required></div>
+          <div class="form-field"><label>Maximum Experience Modification Rate</label><input type="number" id="pMaxEmr" value="1.15" step="0.01" required></div>
+          <div class="form-field"><label>Minimum Single Bond Ratio (x Package)</label><input type="number" id="pBondRatio" value="1.0" step="0.1" required></div>
+          <div class="form-field"><label>Minimum General Liability Per Occurrence ($)</label><input type="number" id="pMinCgl" value="2000000" step="100000" required></div>
+          <div class="form-field full">
+            <label style="display:flex;align-items:center;gap:8px;">
+              <input type="checkbox" id="pAddlInsured" checked style="width:auto;"> Require Additional Insured Endorsement
+            </label>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">CREATE PROJECT</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Vendor Modal -->
+  <div id="vendorModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="card-top" style="margin-bottom:14px;">
+        <h2 style="margin:0;">ADD VENDOR PACKET</h2>
+        <button class="btn" onclick="closeVendorModal()">CLOSE</button>
+      </div>
+      <form id="vendorForm" onsubmit="submitNewVendor(event)">
+        <div class="form-grid">
+          <div class="form-field full"><label>Vendor Legal Name *</label><input type="text" id="vName" required placeholder="e.g. Cupertino Electric, Inc."></div>
+          <div class="form-field"><label>Raw Bid ($)</label><input type="number" id="vBid" value="4400000" step="1000" required></div>
+          <div class="form-field"><label>License Number (Optional)</label><input type="text" id="vLic" placeholder="e.g. TX-EC-5591042"></div>
+          <div class="form-field"><label>State (Optional, for Web Search)</label><input type="text" id="vState" placeholder="e.g. California"></div>
+          <div class="form-field"><label>City (Optional, for Web Search)</label><input type="text" id="vCity" placeholder="e.g. San Jose"></div>
+          <div class="form-field full">
+            <label>Upload Vendor Documents * (License, Safety Log, Bonding Letter, Insurance Certificate)</label>
+            <div id="dropZone" class="drop-zone" onclick="document.getElementById('vFiles').click()">
+              DRAG &amp; DROP PDFs HERE OR CLICK TO BROWSE
+              <input type="file" id="vFiles" multiple accept=".pdf,.csv" style="display:none;" onchange="updateFileList()">
+            </div>
+            <div id="fileList" class="mono" style="font-size:11px;margin-top:6px;"></div>
+          </div>
+          <div class="form-field full">
+            <label style="display:flex;align-items:center;gap:8px;">
+              <input type="checkbox" id="vRunNow" checked style="width:auto;"> Run Pre-Qualification Immediately on Add
+            </label>
+          </div>
+        </div>
+        <div id="runProgress" class="step-progress" style="display:none;"></div>
+        <button type="submit" id="vSubmitBtn" class="btn btn-primary btn-full" style="margin-top:10px;">SUBMIT VENDOR</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Policy Drawer -->
+  <div id="policyDrawer" class="drawer-backdrop">
+    <div class="drawer-box">
+      <div class="card-top" style="margin-bottom:14px;">
+        <h2 style="margin:0;">EDIT PROJECT POLICY</h2>
+        <button class="btn" onclick="closePolicyDrawer()">CLOSE</button>
+      </div>
+      <p class="mono" style="font-size:11px;color:var(--ink-muted);">
+        Modifying thresholds re-decides all project vendors from cached facts with zero LLM calls.
+      </p>
+      <form onsubmit="savePolicy(event)">
+        <div class="form-grid">
+          <div class="form-field full"><label>Package Value ($)</label><input type="number" id="polPkgVal" step="10000" required></div>
+          <div class="form-field full"><label>Mobilization Date</label><input type="date" id="polMobDate" required></div>
+          <div class="form-field"><label>Maximum Experience Modification Rate (Fail)</label><input type="number" id="polMaxEmr" step="0.01" required></div>
+          <div class="form-field"><label>Experience Modification Rate Watch Max (Flag)</label><input type="number" id="polEmrWatch" step="0.01" required></div>
+          <div class="form-field"><label>Single Bond Ratio</label><input type="number" id="polBondRatio" step="0.1" required></div>
+          <div class="form-field"><label>Minimum General Liability ($)</label><input type="number" id="polMinCgl" step="100000" required></div>
+          <div class="form-field full">
+            <label style="display:flex;align-items:center;gap:8px;">
+              <input type="checkbox" id="polAddlInsured" style="width:auto;"> Require Additional Insured Endorsement
+            </label>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">SAVE &amp; RE-EVALUATE PROJECT</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Evidence Verification Modal (PDF + Highlighted Line) -->
+  <div id="evidenceModal" class="modal-backdrop">
+    <div class="modal-box" style="width:1100px;max-width:96vw;">
+      <div class="card-top" style="margin-bottom:12px;">
+        <div>
+          <h2 id="evTitle" style="margin:0;">EVIDENCE VERIFICATION</h2>
+          <div id="evSub" class="mono" style="font-size:11px;color:var(--ink-muted);"></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a id="evOpenRaw" href="#" target="_blank" class="btn btn-primary" style="text-decoration:none;">OPEN PDF IN NEW TAB</a>
+          <button class="btn" onclick="closeEvidenceModal()">CLOSE</button>
+        </div>
+      </div>
+      <div class="ev-split">
+        <div class="ev-lines-pane" id="evLinesPane"></div>
+        <div class="ev-pdf-pane">
+          <img id="evPdfImg" alt="Underlined PDF Page Preview" style="width:100%;display:none;" />
+          <iframe id="evPdfFrame" title="PDF Page Viewer"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connect Local Model Modal -->
+  <div id="localModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="card-top" style="margin-bottom:14px;">
+        <h2 style="margin:0;">CONNECT LOCAL MODEL (AIR-GAPPED)</h2>
+        <button class="btn" onclick="closeLocalModal()">CLOSE</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button type="button" class="btn" onclick="setLocalPreset('http://localhost:11434/v1')">OLLAMA (:11434)</button>
+        <button type="button" class="btn" onclick="setLocalPreset('http://localhost:1234/v1')">LM STUDIO (:1234)</button>
+        <button type="button" class="btn" onclick="document.getElementById('localUrlInput').focus()">CUSTOM URL</button>
+      </div>
+      <div class="form-field" style="margin-bottom:12px;">
+        <label>OpenAI-Compatible Base URL</label>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="localUrlInput" value="http://localhost:11434/v1">
+          <button type="button" class="btn btn-dark" onclick="testLocalConnection()" style="white-space:nowrap;">TEST CONNECTION</button>
+        </div>
+      </div>
+      <div id="localTestResult" class="step-progress" style="margin-bottom:12px;">Click TEST CONNECTION to probe local runtime.</div>
+      <div id="localModelSelectWrap" class="form-field" style="display:none;margin-bottom:14px;">
+        <label>Select Detected Model</label>
+        <select id="localModelSelect"></select>
+      </div>
+      <button type="button" id="saveLocalBtn" class="btn btn-primary btn-full" onclick="saveLocalConfig()">SAVE &amp; ACTIVATE</button>
+    </div>
+  </div>
+
+  <!-- Audit Status Toast -->
+  <div id="auditToast" class="audit-toast" style="display:none;"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

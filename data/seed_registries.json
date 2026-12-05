@@ -1,0 +1,63 @@
+{
+  "contractor_licenses": [
+    {
+      "license_number": "CA-EC-1048273",
+      "entity_name": "PowerFlow Electric Inc",
+      "state": "California",
+      "license_type": "C-10 Electrical Contractor",
+      "status": "EXPIRED",
+      "expiry_date": "2026-11-07",
+      "scope": "Electrical systems installation, switchgear, medium-voltage distribution"
+    },
+    {
+      "license_number": "TX-EC-5591042",
+      "entity_name": "GridSpec Industrial LLC",
+      "state": "Texas",
+      "license_type": "Master Electrician / Electrical Contractor",
+      "status": "ACTIVE",
+      "expiry_date": "2029-03-31",
+      "scope": "Industrial electrical construction, switchgear assembly, power distribution"
+    },
+    {
+      "license_number": "NV-EC-0087341",
+      "entity_name": "VoltMaster Systems Corp",
+      "state": "Nevada",
+      "license_type": "C-2 Electrical Contractor",
+      "status": "ACTIVE",
+      "expiry_date": "2028-08-15",
+      "scope": "Electrical contracting, medium-voltage systems, data center infrastructure"
+    },
+    {
+      "license_number": "VA-EC-9901244",
+      "entity_name": "Phantom Shield Electric LLC",
+      "state": "Virginia",
+      "license_type": "Class A Electrical Contractor",
+      "status": "EXPIRED",
+      "expiry_date": "2026-08-01",
+      "scope": "Commercial electrical contracting"
+    },
+    {
+      "license_number": "CA-EC-8842910",
+      "entity_name": "Meridian Power Systems Corp.",
+      "state": "CA",
+      "classification": "C-10 Electrical",
+      "license_type": "C-10 Electrical",
+      "status": "ACTIVE",
+      "issue_date": "2024-07-01",
+      "expiry_date": "2028-06-30",
+      "scope": "Mission-critical electrical contracting, 480V switchgear & distribution"
+    }
+  ],
+  "osha_records": [
+    {
+      "vendor_name": "GridSpec Industrial LLC",
+      "inspection_id": "OSHA-2025-TX-114287",
+      "citation_type": "Serious",
+      "penalty_usd": 14502.00,
+      "date": "2025-06-12",
+      "description": "Failure to ensure proper lockout/tagout procedures on energized 480V panel. No injuries reported.",
+      "state": "Texas"
+    }
+  ],
+  "debarment_list": []
+}

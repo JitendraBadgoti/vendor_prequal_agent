@@ -1,104 +1,109 @@
-# Vendor Prequal
+# Kaya Vendor Pre-Qualification Specialist
 
-Turns a contractor's document packet into a PASS / FLAG / FAIL scorecard in which every
-value points to a file, a page and a word-for-word quote. Comes with a web app, an MCP
-tool for an orchestrator, and six synthetic vendor packets.
+A 6-stage, zero-hallucination **Model Context Protocol (MCP)** specialist for mission-critical data center procurement ($4.5M 480V Switchgear & Distribution).
 
-## Run it
+---
 
-Python 3.10 or newer.
+## Core Design Principles
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-python generator/make_packets.py     # creates the six test vendors
-python web/server.py                 # open http://127.0.0.1:8000
-```
+1. **LLM extracts, Python decides:** Stage 2 (`core/llm_router.py`) extracts typed values and verbatim quotes; grounding verification, registry corroboration, arithmetic forensics, policy evaluation, confidence scoring, and final verdicts are 100% deterministic Python.
+2. **Evidence-gated verdicts:** Every extracted fact receives an `evidence_status` (`VERIFIED`, `CORRECTED_PAGE`, `UNVERIFIED`, `MISSING`, or `REGISTRY_UNAVAILABLE`). Only `VERIFIED` / `CORRECTED_PAGE` facts can produce `PASS` or `FAIL`; weaker or missing evidence escalates to `HOLD_FOR_HUMAN`.
+3. **Policy as data:** Rules and thresholds live in `config/policy_us_datacenter_480v.json`. Mutating a project's policy re-evaluates cached facts via `redecide_from_facts()` with zero LLM calls.
+4. **Untrusted input defense:** Stage 1c (`core/injection_scan.py`) detects and strips hidden PDF text (near-white fill, `< 2 pt`, off-page coordinates, render mode `3`) and prompt-injection phrases before extraction.
+5. **Dual-Mode Runtime:** Run in **Cloud** mode (Gemini + optional Cloud-only Deep Web Research) or **Air-Gapped Local** mode (Ollama / LM Studio `/v1`, fail-closed `503` if disconnected, Deep Web Research locked OFF `403`).
 
-No install at all: open `dist/demo.html` in a browser (read-only preview).
+---
 
-## Two ways of reading documents
-
-| | Offline patterns (default) | Claude extraction |
-|---|---|---|
-| Needs | Nothing | `ANTHROPIC_API_KEY` |
-| Good for | The sample packets, demos, tests | Real, varied vendor paperwork |
-| Cost | Zero | Reported per scorecard |
+## Quickstart (One-Command Launch)
 
 ```bash
-export ANTHROPIC_API_KEY=...                 # Windows PowerShell: $env:ANTHROPIC_API_KEY="..."
-export PREQUAL_MODEL=claude-haiku-5-5        # default; or claude-sonnet-5-5
-python web/server.py                         # then pick "Claude extraction" in the sidebar
+pip install -e .
+cp .env.example .env   # Add GEMINI_API_KEY for Cloud mode
+python run.py          # Starts FastMCP HTTP (:8000) + Web UI (:5000) in Cloud mode
 ```
 
-Claude mode sends document text to the Anthropic API. **It has been tested only against a
-stubbed response, not the live API.** Run one real packet before relying on it.
-Model prices are in `prequal/extract_llm.py`; update them if pricing changes.
-
-## MCP tool
+### Additional Launch Modes
 
 ```bash
-python mcp_server.py        # stdio
+python run.py --local                                   # Air-Gapped Local mode (Ollama / LM Studio)
+python run.py --mcp-stdio                               # Stdio MCP mode for Amber / Claude Desktop
+python run.py --host 127.0.0.1 --ui-port 5000 --mcp-port 8000
 ```
+
+Standalone entrypoints remain available:
+- `python server.py` (stdio) / `python server.py --http` (Streamable HTTP on `:8000`)
+- `python webui.py` (Flask workbench on `http://127.0.0.1:5000`)
+
+---
+
+## Amber / MCP Client Configuration
+
+Connect Amber or Claude Desktop via stdio (`python run.py --mcp-stdio`) or Streamable HTTP (`http://127.0.0.1:8000/mcp`):
 
 ```json
-{"mcpServers": {"vendor-prequal": {
-  "command": "/absolute/path/to/.venv/bin/python",
-  "args": ["/absolute/path/to/vendor-prequal/mcp_server.py"],
-  "env": {"PREQUAL_ALLOWED_ROOT": "/absolute/path/to/vendor-packets"}
-}}}
+{
+  "mcpServers": {
+    "kaya-vendor-prequal": {
+      "command": "python",
+      "args": ["run.py", "--mcp-stdio"],
+      "cwd": "/path/to/vendor_prequal_agent"
+    }
+  }
+}
 ```
 
-`evaluate_vendor_prequal(vendor_folder_path, project_requirements_json)` returns a
-`VendorScorecard` (see `prequal/models.py`). It refuses folders outside
-`PREQUAL_ALLOWED_ROOT`. `PREQUAL_MODE` is `auto` (Claude if a key is set), `offline` or `llm`.
-The server uses the `fastmcp` package if installed, otherwise the official `mcp` SDK.
+### Exposed FastMCP 3.0 Tools (12 Tools)
+- **Full & Pool Workflows:** `prequalify_vendor`, `evaluate_vendor_pool`, `resubmit_documents`
+- **Runtime & Web Due Diligence:** `check_local_runtime_status`, `run_vendor_deep_audit`
+- **Evidence & Policy:** `get_finding_evidence`, `list_policies`
+- **Single-Pillar Audits:** `audit_licensing`, `audit_safety`, `audit_bonding`, `audit_insurance`, `audit_litigation`
 
-## How a verdict is made
+---
 
-1. **Read** PDF and CSV files page by page. Document type comes from the heading, not the file name.
-2. **Extract** values with their quotes (patterns or Claude). Extractors never calculate.
-3. **Verify** that the quote is on the cited page, the value is inside the quote, and the year is too.
-   Anything else becomes `MISSING_EVIDENCE`.
-4. **Decide** in Python (`prequal/rules.py`): dates, ratios, thresholds, entity and GSTIN/CIN matching.
-5. **Sweep** for adverse wording that no extracted value accounts for, and send it to a person.
+## Models, Cost & Latency per Run (Verified Live Telemetry)
 
-## The six test vendors (evaluated as of 27 Nov 2026)
+- **Cloud Extraction Chain:** `gemini-3.1-flash-lite` (primary) → `gemini-3.5-flash-lite` (fallback) → `gemini-flash-lite-latest`
+- **Air-Gapped Local Mode:** Any OpenAI-compatible `/v1` server (e.g., Ollama / LM Studio) at **$0.00 / run**
 
-| Vendor | Result | Why |
-|---|---|---|
-| Northgrid Electromech | PASS | Clean |
-| Sahyadri Power Systems | FLAG | Insurance ends mid-project; debt to equity 2.15 (financials in CSV) |
-| Kestrel MEP Contractors | FLAG | No audited FY2025-26 figures |
-| Voltline Engineering | FAIL | Expired licence |
-| Harbourline Infra | FAIL | Active debarment |
-| Apex MEP Works | FAIL | Insurance in a different company's name; plus EMR and arbitration flags |
+### Live Non-Cached Smoke Test (`bypass_cache=True`)
 
-## Choices I made where the brief was silent (change if you disagree)
+| Vendor | Verdict | Confidence | Risk Tier | Model | Tokens (In+Out) | USD Cost | Latency |
+|---|---|---:|---|---|---:|---:|---:|
+| `vendor_a` (PowerFlow Electric Inc) | `FAIL` | `0.85` | `BLOCKED` | `gemini-3.1-flash-lite` | `5,510` (`2,639+2,871`) | `$0.004966` | `37.1s` |
+| `vendor_b` (GridSpec Industrial LLC) | `FLAG` | `0.8688` | `MEDIUM` | `gemini-3.1-flash-lite` | `5,506` (`2,633+2,873`) | `$0.004968` | `25.6s` |
+| `vendor_c` (VoltMaster Systems Corp) | `HOLD_FOR_HUMAN` | `0.3906` | `HIGH` | `gemini-3.1-flash-lite` | `2,144` (`1,023+1,121`) | `$0.001937` | `9.7s` |
+| `vendor_c` + `vendor_c_resubmit` | `FLAG` | `0.8673` | `MEDIUM` | `gemini-3.1-flash-lite` *(cached + diff)* | — | — | `0.08s` |
+| `vendor_real_rosendin` (Rosendin Electric, Inc.) | `HOLD_FOR_HUMAN` | `0.1562` | `HIGH` | `gemini-3.5-flash-lite` | `946` (`553+393`) | `$0.001148` | `8.9s` |
+| `vendor_d` (Unseen Trap Packet) | `FAIL` | `0.98` | `BLOCKED` | Caught `1.00pt` hidden injection + TRIR `12.0` vs `0.45` + expired registry `LIC-4-VA-EC-9901244` | — | — | — |
 
-- EMR above 1.2 fails; exactly 1.0 passes; above 1.0 up to 1.2 is flagged.
-- Insurance or licence ending before mobilization or before completion is flagged; already expired fails.
-- General liability below the minimum fails. TRIR above the limit and tax defaults are flagged.
-- A "current" safety audit is one dated within 365 days.
-- Arbitration is compared with the latest year's turnover.
-- Missing evidence makes the overall result FLAG, never PASS. A failed vendor's score is capped at 49.
-- Project figures (INR 80 Cr contract and so on) are sample values in `data/project_requirements.json`.
+### Automated Verification & Evals
+- **Unit & API Suite:** `python -m pytest tests/ -v` → **28 passed**
+- **Evaluation Harness (`python evals/run_eval.py`):**
+  - `dev` (`n=20`): `0` false-PASSes (`0.0%` false-PASS rate), `100%` citation validity (`1.0`), `50%` exact verdict accuracy (`0.5` due to intentional missing-doc `HOLD_FOR_HUMAN` escalations)
+  - `heldout` (`n=20`): `0` false-PASSes (`0.0%` false-PASS rate), `100%` citation validity (`1.0`), `50%` exact verdict accuracy (`0.5`)
 
-## Limits
+---
 
-- A verified quote proves the text exists, not that the extractor read it correctly (for example,
-  the wrong column of a table). People should open the evidence for anything that matters.
-- No OCR: scanned pages are reported for manual review.
-- Amounts must be in INR with the unit beside the number. Figures whose unit sits only in a
-  table header are reported as unreadable.
-- Registration numbers are checked for format and consistency, not against government portals.
-- The web app is for one person on localhost: no sign-in, and reviewer names are self-reported.
-  Decisions are logged in `data/runs/decision_log.jsonl`.
-- Test documents are fictional and marked as synthetic.
+## Confidence Formula & Verdict Precedence
 
-## Tests
+- **Per-Finding Confidence (`core/confidence.py`):**
+  ```text
+  c = 0.45 * grounding
+    + 0.20 * corroboration
+    + 0.15 * source_quality
+    + 0.10 * cross_doc_agreement
+    + 0.10 * llm_conf
+  ```
+  *(Unverified / non-`VERIFIED` facts are capped at `0.30`.)*
+- **Report-Level Confidence:**
+  - Verified `FAIL`: minimum confidence across verified `FAIL` findings.
+  - `HOLD` / missing documents: mean confidence across all evaluated findings (calibrated partial coverage).
+  - `PASS` / `FLAG`: mean confidence across verified findings.
+- **Verdict Precedence:** `FAIL` (`BLOCKED`) > `HOLD_FOR_HUMAN` (`HIGH`) > `FLAG` (`MEDIUM`) > `PASS` (`LOW`).
 
-```bash
-python -m pytest -q
-```
+---
+
+## Data Provenance & Ethics
+
+- `sample_data/vendor_a` through `vendor_d`, `sample_data/vendor_c_resubmit`, and `data/seed_registries.json` are **synthetic procurement packets** generated reproducibly via `python scripts/generate_sample_pdfs.py`.
+- `sample_data/vendor_real_rosendin` contains **zero fabricated private statistics** (no synthetic EMR, TRIR, or financials) and is used strictly to verify live public web OSINT and URL grounding.

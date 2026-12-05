@@ -1,0 +1,273 @@
+{
+  "$defs": {
+    "Citation": {
+      "properties": {
+        "source": {
+          "default": "PDF",
+          "enum": [
+            "PDF",
+            "REGISTRY",
+            "DERIVED"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "doc_id": {
+          "default": "",
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "filename": {
+          "default": "",
+          "title": "Filename",
+          "type": "string"
+        },
+        "page_no": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0,
+          "title": "Page No"
+        },
+        "quote": {
+          "default": "",
+          "title": "Quote",
+          "type": "string"
+        },
+        "bbox": {
+          "description": "[x0, y0, x1, y1] highlight rect",
+          "items": {
+            "type": "number"
+          },
+          "title": "Bbox",
+          "type": "array"
+        },
+        "record_id": {
+          "default": "",
+          "title": "Record Id",
+          "type": "string"
+        },
+        "evidence_status": {
+          "default": "VERIFIED",
+          "enum": [
+            "VERIFIED",
+            "CORRECTED_PAGE",
+            "UNVERIFIED",
+            "MISSING",
+            "REGISTRY_UNAVAILABLE"
+          ],
+          "title": "Evidence Status",
+          "type": "string"
+        }
+      },
+      "title": "Citation",
+      "type": "object"
+    },
+    "Finding": {
+      "properties": {
+        "finding_id": {
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "rule_id": {
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "pillar": {
+          "title": "Pillar",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FLAG",
+            "FAIL",
+            "HOLD"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "severity": {
+          "default": "INFO",
+          "enum": [
+            "BLOCKING",
+            "WARNING",
+            "INFO"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "field": {
+          "default": "",
+          "title": "Field",
+          "type": "string"
+        },
+        "actual_value": {
+          "default": null,
+          "title": "Actual Value"
+        },
+        "expected_rule": {
+          "default": "",
+          "title": "Expected Rule",
+          "type": "string"
+        },
+        "evidence_status": {
+          "default": "MISSING",
+          "enum": [
+            "VERIFIED",
+            "CORRECTED_PAGE",
+            "UNVERIFIED",
+            "MISSING",
+            "REGISTRY_UNAVAILABLE"
+          ],
+          "title": "Evidence Status",
+          "type": "string"
+        },
+        "confidence": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "policy_hash": {
+          "default": "",
+          "title": "Policy Hash",
+          "type": "string"
+        },
+        "rationale": {
+          "default": "",
+          "title": "Rationale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_id",
+        "rule_id",
+        "pillar",
+        "description",
+        "status"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "RFI": {
+      "properties": {
+        "rule_id": {
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "pillar": {
+          "default": "",
+          "title": "Pillar",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "priority": {
+          "default": "MEDIUM",
+          "enum": [
+            "HIGH",
+            "MEDIUM",
+            "LOW"
+          ],
+          "title": "Priority",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "text"
+      ],
+      "title": "RFI",
+      "type": "object"
+    }
+  },
+  "description": "Structured handoff consumed by Amber / downstream bid-leveling agent.",
+  "properties": {
+    "schema_version": {
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "vendor_id": {
+      "title": "Vendor Id",
+      "type": "string"
+    },
+    "eligible_for_award": {
+      "title": "Eligible For Award",
+      "type": "boolean"
+    },
+    "risk_tier": {
+      "enum": [
+        "LOW",
+        "MEDIUM",
+        "HIGH",
+        "BLOCKED"
+      ],
+      "title": "Risk Tier",
+      "type": "string"
+    },
+    "max_bondable_package_usd": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Bondable Package Usd"
+    },
+    "conditional_rfis": {
+      "items": {
+        "$ref": "#/$defs/RFI"
+      },
+      "title": "Conditional Rfis",
+      "type": "array"
+    },
+    "blocking_findings": {
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "title": "Blocking Findings",
+      "type": "array"
+    },
+    "policy_hash": {
+      "default": "",
+      "title": "Policy Hash",
+      "type": "string"
+    },
+    "report_ref": {
+      "default": "",
+      "title": "Report Ref",
+      "type": "string"
+    }
+  },
+  "required": [
+    "vendor_id",
+    "eligible_for_award",
+    "risk_tier"
+  ],
+  "title": "BidGateHandoff",
+  "type": "object"
+}
